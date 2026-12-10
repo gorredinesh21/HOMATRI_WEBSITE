@@ -30,7 +30,7 @@ export default function ChefSection({ kitchens }) {
         </div>
 
         <div className="mt-9 grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-          {kitchens.slice(0, 4).map((kitchen) => {
+          {kitchens.slice(0, 8).map((kitchen) => {
             const photo = kitchenPhotos(kitchen)[0];
             return (
               <article
