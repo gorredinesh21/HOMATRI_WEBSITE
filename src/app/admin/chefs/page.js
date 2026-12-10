@@ -26,6 +26,9 @@ function ChefMenuPanel({ phone }) {
   const [saving, setSaving] = useState(false);
   const [confirmId, setConfirmId] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [newCatName, setNewCatName] = useState("");
+  const [creatingCat, setCreatingCat] = useState(false);
+  const [catError, setCatError] = useState(null);
   const fileRef = useRef(null);
 
   const load = useCallback(async () => {
@@ -60,7 +63,39 @@ function ChefMenuPanel({ phone }) {
     return [...byCat.values(), ...(unfiled.dishes.length ? [unfiled] : [])];
   }, [live, assignedCategories]);
 
-  const openAdd = () => setModal({ mode: "add", draft: { ...DISH_BLANK } });
+  const openAdd = () => {
+    setNewCatName("");
+    setCatError(null);
+    setModal({ mode: "add", draft: { ...DISH_BLANK } });
+  };
+
+  // Create a category for this kitchen straight from the dish form, then select it.
+  const createCategoryInline = async () => {
+    const name = newCatName.trim();
+    if (!name) {
+      setCatError("Type a category name first.");
+      return;
+    }
+    setCreatingCat(true);
+    setCatError(null);
+    try {
+      const res = await adminApi.createKitchenCategory(phone, { name });
+      const cat = res?.category;
+      if (cat) {
+        setData((prev) => {
+          const cats = prev?.categories ?? [];
+          const exists = cats.some((c) => c.category_id === cat.category_id);
+          return { ...(prev ?? { items: [] }), categories: exists ? cats : [...cats, cat] };
+        });
+        setModal((m) => (m ? { ...m, draft: { ...m.draft, category_id: cat.category_id } } : m));
+      }
+      setNewCatName("");
+    } catch (err) {
+      setCatError(err.message);
+    } finally {
+      setCreatingCat(false);
+    }
+  };
   const openEdit = (m) =>
     setModal({
       mode: "edit",
@@ -108,6 +143,10 @@ function ChefMenuPanel({ phone }) {
       max_availability: Number(d.max_availability) || 0,
       image_url: d.image_url || null,
     };
+    if (body.category_id === "__new__") {
+      setError("Create the new category first (type a name and press Create).");
+      return;
+    }
     if (!body.dish_name || !body.unit_price || !body.category_id) {
       setError("Dish name, price and category are required.");
       return;
@@ -177,7 +216,7 @@ function ChefMenuPanel({ phone }) {
           {data === null && !error ? <p className="text-xs text-homatri-muted">Loading…</p> : null}
           {data !== null && assignedCategories.length === 0 ? (
             <p className="text-xs text-homatri-muted">
-              No categories assigned yet — assign some from the Menu Categories page first.
+              No categories yet. Click "Add dish" and pick "+ New category…" to create one for this kitchen.
             </p>
           ) : null}
           {grouped.map(({ cat, dishes }) => (
@@ -285,7 +324,10 @@ function ChefMenuPanel({ phone }) {
                 <select
                   required
                   value={modal.draft.category_id}
-                  onChange={(e) => setModal((m) => ({ ...m, draft: { ...m.draft, category_id: e.target.value } }))}
+                  onChange={(e) => {
+                    setCatError(null);
+                    setModal((m) => ({ ...m, draft: { ...m.draft, category_id: e.target.value } }));
+                  }}
                   className="w-full border border-homatri-border rounded-xl px-3 py-2.5 text-sm"
                 >
                   <option value="" disabled>
@@ -296,7 +338,37 @@ function ChefMenuPanel({ phone }) {
                       {c.name}
                     </option>
                   ))}
+                  <option value="__new__">+ New category…</option>
                 </select>
+                {modal.draft.category_id === "__new__" ? (
+                  <div className="space-y-1.5 rounded-xl border border-dashed border-homatri-orange/50 bg-homatri-orange-light/40 p-3">
+                    <div className="flex gap-2">
+                      <input
+                        autoFocus
+                        value={newCatName}
+                        onChange={(e) => setNewCatName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            createCategoryInline();
+                          }
+                        }}
+                        placeholder="New category name, e.g. Stuffed Parathas"
+                        className="flex-1 border border-homatri-border rounded-xl px-3 py-2 text-sm bg-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={createCategoryInline}
+                        disabled={creatingCat}
+                        className="shrink-0 bg-homatri-orange text-white text-sm font-semibold px-3 rounded-xl disabled:opacity-60"
+                      >
+                        {creatingCat ? "Creating…" : "Create"}
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-homatri-muted">Added to this kitchen&apos;s menu only.</p>
+                    {catError ? <p className="text-xs text-red-600">{catError}</p> : null}
+                  </div>
+                ) : null}
                 <input
                   required
                   value={modal.draft.dish_name}

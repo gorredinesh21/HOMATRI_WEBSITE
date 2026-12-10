@@ -124,6 +124,8 @@ export const adminApi = {
     return adminRequest(`/api/admin/orders?${params.toString()}`);
   },
   chefMenu: (phone) => adminRequest(`/api/admin/chefs/${encodeURIComponent(phone)}/menu`),
+  createKitchenCategory: (phone, payload) =>
+    adminRequest(`/api/admin/chefs/${encodeURIComponent(phone)}/categories`, { method: "POST", body: payload }),
   chefCreateDish: (phone, payload) =>
     adminRequest(`/api/admin/chefs/${encodeURIComponent(phone)}/menu`, { method: "POST", body: payload }),
   adminPatchDish: (menuItemId, payload) =>

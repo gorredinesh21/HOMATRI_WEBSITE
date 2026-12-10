@@ -9,6 +9,7 @@ const BLANK = {
   description: "",
   display_order: 0,
   is_active: true,
+  is_default: true,
   pricing_type: "STANDARD",
   combo_discount: "",
   combo_serves: "",
@@ -60,6 +61,7 @@ export default function AdminCategoriesPage() {
         description: cat.description || "",
         display_order: cat.displayOrder ?? 0,
         is_active: cat.isActive !== false,
+        is_default: cat.isDefault === true,
         pricing_type: cat.pricingType || "STANDARD",
         combo_discount: cat.comboDiscount != null ? String(cat.comboDiscount) : "",
         combo_serves: cat.comboServes != null ? String(cat.comboServes) : "",
@@ -74,6 +76,7 @@ export default function AdminCategoriesPage() {
       description: d.description || null,
       display_order: Number(d.display_order) || 0,
       is_active: d.is_active,
+      is_default: d.is_default,
       pricing_type: d.pricing_type,
       combo_discount: d.pricing_type === "PAIR_COMBO" && d.combo_discount ? Number(d.combo_discount) : null,
       combo_serves: d.pricing_type === "PAIR_COMBO" && d.combo_serves ? Number(d.combo_serves) : null,
@@ -180,6 +183,11 @@ export default function AdminCategoriesPage() {
                     <span className="text-[10px] font-bold uppercase bg-homatri-orange-light text-homatri-orange px-2 py-0.5 rounded-full">
                       Pick-two combo · ₹{Math.round(cat.comboDiscount || 0)} off
                       {cat.comboServes ? ` · serves ${cat.comboServes}` : ""}
+                    </span>
+                  ) : null}
+                  {cat.isDefault ? (
+                    <span className="text-[10px] font-bold uppercase bg-green-100 text-homatri-forest px-2 py-0.5 rounded-full">
+                      Default · all kitchens
                     </span>
                   ) : null}
                   {!cat.isActive ? (
@@ -315,6 +323,20 @@ export default function AdminCategoriesPage() {
                 onChange={(e) => setModal((m) => ({ ...m, draft: { ...m.draft, is_active: e.target.checked } }))}
               />
               Active (visible once assigned to chefs)
+            </label>
+            <label className="flex items-start gap-2 text-sm text-homatri-dark">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={modal.draft.is_default}
+                onChange={(e) => setModal((m) => ({ ...m, draft: { ...m.draft, is_default: e.target.checked } }))}
+              />
+              <span>
+                Default for every kitchen
+                <span className="block text-xs text-homatri-muted">
+                  Added to all current kitchens now, and to every new kitchen automatically.
+                </span>
+              </span>
             </label>
             <div className="flex gap-2 pt-1">
               <button
