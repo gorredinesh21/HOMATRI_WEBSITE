@@ -416,6 +416,8 @@ export default function AdminChefsPage() {
     city: "Navi Mumbai",
     dietary_type: "VEG",
   });
+  const [creating, setCreating] = useState(false);
+  const [createMsg, setCreateMsg] = useState(null); // { ok: boolean, text: string }
 
   const load = useCallback(async () => {
     try {
@@ -507,8 +509,18 @@ export default function AdminChefsPage() {
         className="bg-white border rounded-3xl p-5 space-y-3 max-w-lg"
         onSubmit={async (event) => {
           event.preventDefault();
-          await adminApi.createChef(draft);
-          await load();
+          setCreating(true);
+          setCreateMsg(null);
+          try {
+            const res = await adminApi.createChef(draft);
+            setCreateMsg({ ok: true, text: res?.message || `${draft.kitchen_name} added.` });
+            setDraft((prev) => ({ ...prev, chef_phone: "", chef_name: "", kitchen_name: "", address: "" }));
+            await load();
+          } catch (err) {
+            setCreateMsg({ ok: false, text: err.message || "Could not create the chef." });
+          } finally {
+            setCreating(false);
+          }
         }}
       >
         <h2 className="font-display text-xl font-medium">Add kitchen</h2>
@@ -522,9 +534,18 @@ export default function AdminChefsPage() {
             className="w-full border rounded-xl px-3 py-2 text-sm"
           />
         ))}
-        <button type="submit" className="w-full bg-homatri-orange text-white font-semibold py-2.5 rounded-xl">
-          Create chef
+        <button
+          type="submit"
+          disabled={creating}
+          className="w-full bg-homatri-orange text-white font-semibold py-2.5 rounded-xl disabled:opacity-60"
+        >
+          {creating ? "Creating…" : "Create chef"}
         </button>
+        {createMsg ? (
+          <p role="status" className={`text-sm font-semibold ${createMsg.ok ? "text-homatri-forest" : "text-red-600"}`}>
+            {createMsg.text}
+          </p>
+        ) : null}
       </form>
     </div>
   );
